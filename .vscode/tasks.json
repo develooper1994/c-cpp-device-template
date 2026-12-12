@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Device: build and deploy (SSH)",
+      "type": "process",
+      "command": "python3",
+      "args": ["${workspaceFolder}/tools/device.py", "deploy", "--build"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "Device: build, deploy and prepare GDB",
+      "type": "process",
+      "command": "python3",
+      "args": ["${workspaceFolder}/tools/device.py", "deploy", "--build", "--debug"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}

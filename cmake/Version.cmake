@@ -1,0 +1,10 @@
+# A portable package version and Git provenance are separate fields.
+function(device_read_version source_file output)
+  file(READ "${source_file}" version)
+  string(REPLACE "\r\n" "\n" version "${version}")
+  string(REGEX REPLACE "\n$" "" version "${version}")
+  if(NOT version MATCHES "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$")
+    message(FATAL_ERROR "VERSION must be a single MAJOR.MINOR.PATCH line without a v prefix, leading zeroes or Git metadata.")
+  endif()
+  set("${output}" "${version}" PARENT_SCOPE)
+endfunction()

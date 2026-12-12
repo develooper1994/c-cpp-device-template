@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "sdks": {
+    "example-arm-qt4-sdk": {
+      "label": "Example ARM Qt 4 SDK",
+      "env_prefix": "SDK_EXAMPLE_ARM_QT4"
+    },
+    "example-arm-qt5-sdk": {
+      "label": "Example ARM Qt 5 SDK",
+      "env_prefix": "SDK_EXAMPLE_ARM_QT5"
+    },
+    "example-aarch64-sdk": {
+      "label": "Example AArch64 SDK",
+      "env_prefix": "SDK_EXAMPLE_AARCH64"
+    },
+    "example-armhf-sdk": {
+      "label": "Example ARM hard-float SDK",
+      "env_prefix": "SDK_EXAMPLE_ARMHF"
+    }
+  },
+  "devices": {
+    "example-arm-qt4": {
+      "sdk": "example-arm-qt4-sdk",
+      "qt": 4
+    },
+    "example-arm-qt5": {
+      "sdk": "example-arm-qt5-sdk",
+      "qt": 5
+    },
+    "example-aarch64": {
+      "sdk": "example-aarch64-sdk",
+      "qt": 5
+    },
+    "example-armhf": {
+      "sdk": "example-armhf-sdk",
+      "qt": 4,
+      "architecture": "arm",
+      "max_glibc": "2.28"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.24)
+project(InstalledConsumer LANGUAGES C)
+find_package(DeviceTemplate CONFIG REQUIRED)
+add_executable(consumer ../../lib/core/tests/core_test.c)
+target_link_libraries(consumer PRIVATE DeviceTemplate::core)
+enable_testing()
+add_test(NAME installed_consumer COMMAND consumer host "${DeviceTemplate_VERSION}")
+get_target_property(core_type DeviceTemplate::core TYPE)
+if(WIN32 AND core_type STREQUAL "SHARED_LIBRARY")
+  set_tests_properties(installed_consumer PROPERTIES
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:DeviceTemplate::core>")
+endif()

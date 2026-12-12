@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Device: deploy + remote debug (SSH)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/.device-state/symbols",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "${input:deviceGdb}",
+      "preLaunchTask": "Device: build, deploy and prepare GDB",
+      "customLaunchSetupCommands": [
+        {
+          "text": "-interpreter-exec console \"source .device-state/remote.gdb\"",
+          "description": "Connect to gdbserver over authenticated SSH",
+          "ignoreFailures": false
+        }
+      ],
+      "launchCompleteCommand": "None",
+      "externalConsole": false
+    }
+  ],
+  "inputs": [
+    {
+      "id": "deviceGdb",
+      "type": "promptString",
+      "description": "Absolute path to a target-compatible GDB on this Linux/WSL host",
+      "default": "/usr/bin/gdb-multiarch"
+    }
+  ]
+}

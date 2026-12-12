@@ -1,0 +1,209 @@
+name: build and test
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      package_release:
+        description: Include installed host packages and retain the reference device ZIP
+        type: boolean
+        default: false
+      release_tag:
+        description: Exact tag to verify at build time; empty for a preview
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      DEVICE_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build and test native with Ninja
+        if: runner.os != 'Windows'
+        run: |
+          cmake --preset host-debug
+          cmake --build --preset host-debug
+          ctest --preset host-debug
+      - name: Check device catalog and standalone library
+        if: runner.os == 'Linux'
+        run: |
+          python3 tools/devices.py sync --check
+          python3 tests/test_package_device.py -v
+          cmake -S lib/core -B build/core-standalone -G Ninja
+          cmake --build build/core-standalone
+          ctest --test-dir build/core-standalone --output-on-failure --no-tests=error
+      - name: Check initial project generator
+        if: runner.os == 'Linux'
+        run: python3 tests/test_new_project.py -v
+      - name: Check deployment helpers without SSH
+        if: runner.os == 'Linux'
+        run: python3 tests/test_device.py -v
+      - name: Build and test an installed consumer with Ninja
+        if: runner.os != 'Windows'
+        run: |
+          cmake --preset host-release "-DDEVICE_RELEASE_TAG=$DEVICE_RELEASE_TAG"
+          cmake --build --preset host-release
+          cmake --install build/host-release --prefix stage/host
+          cmake -S tests/consumer -B build/consumer -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=${{ github.workspace }}/stage/host"
+          cmake --build build/consumer
+          ctest --test-dir build/consumer --output-on-failure --no-tests=error
+
+
+      - name: Build and test Windows and the installed consumer
+        if: runner.os == 'Windows'
+        run: |
+          cmake --preset host-debug -G "Visual Studio 17 2022" -A x64
+          cmake --build --preset host-debug --config Debug
+          ctest --preset host-debug -C Debug
+          cmake --preset host-release -G "Visual Studio 17 2022" -A x64 "-DDEVICE_RELEASE_TAG=$env:DEVICE_RELEASE_TAG"
+          cmake --build --preset host-release --config Release
+          cmake --install build/host-release --config Release --prefix stage/host
+          cmake -S tests/consumer -B build/consumer -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=${{ github.workspace }}/stage/host"
+          cmake --build build/consumer --config Release
+          ctest --test-dir build/consumer -C Release --output-on-failure --no-tests=error
+
+      - name: Archive the tested host installation
+        if: inputs.package_release
+        shell: bash
+        env:
+          HOST_OS: ${{ runner.os }}
+          HOST_ARCH: ${{ runner.arch }}
+        run: |
+          binary=stage/host/bin/device-template
+          if [[ "$HOST_OS" == Windows ]]; then binary="$binary.exe"; fi
+          test "$("$binary" --device)" = host
+          suffix="$(printf '%s-%s' "$HOST_OS" "$HOST_ARCH" | tr '[:upper:]' '[:lower:]')"
+          cmake -E chdir stage/host cmake -E tar cf "$RUNNER_TEMP/device-template-host-$suffix.zip" --format=zip .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: inputs.package_release
+        with:
+          name: release-host-${{ runner.os }}-${{ runner.arch }}
+          path: ${{ runner.temp }}/device-template-host-*.zip
+          if-no-files-found: error
+
+  shared:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run installed shared build on Linux/macOS
+        if: runner.os != 'Windows'
+        run: |
+          cmake --preset host-shared
+          cmake --build --preset host-shared
+          ctest --preset host-shared
+          cmake --install build/host-shared --prefix stage/shared
+          test "$(stage/shared/bin/device-template --device)" = host
+      - name: Check Windows DLL and installed consumer
+        if: runner.os == 'Windows'
+        run: |
+          cmake --preset host-shared -G "Visual Studio 17 2022" -A x64
+          cmake --build --preset host-shared --config Debug
+          ctest --preset host-shared -C Debug
+          cmake --install build/host-shared --config Debug --prefix stage/shared
+          $profile = & ./stage/shared/bin/device-template.exe --device
+          if ($LASTEXITCODE -ne 0 -or $profile -ne 'host') { throw 'Installed CLI failed' }
+          cmake -S tests/consumer -B build/shared-consumer -G "Visual Studio 17 2022" -A x64 "-DCMAKE_PREFIX_PATH=${{ github.workspace }}/stage/shared"
+          cmake --build build/shared-consumer --config Debug
+          ctest --test-dir build/shared-consumer -C Debug --output-on-failure --no-tests=error
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: |
+          cmake --preset host-sanitize
+          cmake --build --preset host-sanitize
+          ctest --preset host-sanitize
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+
+  qt:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: host-qt5
+            packages: qtbase5-dev
+          - preset: host-qt6
+            packages: qt6-base-dev qt6-qpa-plugins
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install host Qt packages
+        env:
+          QT_PACKAGES: ${{ matrix.packages }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $QT_PACKAGES
+      - name: Run Widgets smoke test offscreen
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --preset "$PRESET"
+          cmake --build --preset "$PRESET"
+          ctest --preset "$PRESET"
+
+  linux-aarch64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DEVICE_RELEASE_TAG: ${{ inputs.release_tag || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install reference SDK and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends g++-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user binutils
+      - name: Cross-build, execute through QEMU and verify ABI
+        run: |
+          cmake --preset linux-aarch64 "-DDEVICE_RELEASE_TAG=$DEVICE_RELEASE_TAG"
+          cmake --build --preset linux-aarch64
+          ctest --preset linux-aarch64
+          python3 tools/check-elf.py build/linux-aarch64/device-template --machine AArch64 --no-rpath
+      - name: Stage without deploying
+        run: |
+          archive="$RUNNER_TEMP/device-template-linux-aarch64.zip"
+          python3 tools/package_device.py create --build-dir build/linux-aarch64 --device linux-aarch64 --output "$archive"
+          python3 tools/package_device.py verify "$archive" --device linux-aarch64
+          if python3 tools/package_device.py verify "$archive" --device example-armhf; then
+            echo "Wrong device package was accepted" >&2
+            exit 1
+          fi
+          cd "$RUNNER_TEMP"
+          sha256sum device-template-linux-aarch64.zip > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ inputs.package_release && 'release-device-template-linux-aarch64' || 'device-template-linux-aarch64' }}
+          path: |
+            ${{ runner.temp }}/device-template-linux-aarch64.zip
+            ${{ runner.temp }}/SHA256SUMS
+          if-no-files-found: error

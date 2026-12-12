@@ -1,0 +1,3 @@
+@PACKAGE_INIT@
+include("${CMAKE_CURRENT_LIST_DIR}/DeviceTemplateTargets.cmake")
+check_required_components(DeviceTemplate)

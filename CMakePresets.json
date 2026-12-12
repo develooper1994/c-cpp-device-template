@@ -1,0 +1,360 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
+      "name": "host-debug",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "host-shared",
+      "inherits": "host-debug",
+      "cacheVariables": {
+        "BUILD_SHARED_LIBS": true
+      }
+    },
+    {
+      "name": "host-release",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": false
+      }
+    },
+    {
+      "name": "host-sanitize",
+      "inherits": "host-debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "cacheVariables": {
+        "DEVICE_SANITIZERS": true
+      }
+    },
+    {
+      "name": "host-qt5",
+      "inherits": "host-debug",
+      "cacheVariables": {
+        "DEVICE_QT": "5"
+      }
+    },
+    {
+      "name": "host-qt6",
+      "inherits": "host-debug",
+      "cacheVariables": {
+        "DEVICE_QT": "6"
+      }
+    },
+    {
+      "name": "linux-aarch64",
+      "inherits": "base",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "toolchainFile": "${sourceDir}/cmake/toolchains/linux-aarch64.cmake",
+      "cacheVariables": {
+        "DEVICE_PROFILE": "linux-aarch64",
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "vendor-linux",
+      "inherits": "base",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "toolchainFile": "${sourceDir}/cmake/toolchains/vendor-linux.cmake",
+      "cacheVariables": {
+        "BUILD_TESTING": false,
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "example-arm-qt4",
+      "inherits": "vendor-linux",
+      "cacheVariables": {
+        "DEVICE_PROFILE": "example-arm-qt4"
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-arm-qt4-debug",
+      "inherits": "example-arm-qt4",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": true
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-arm-qt5",
+      "inherits": "vendor-linux",
+      "cacheVariables": {
+        "DEVICE_PROFILE": "example-arm-qt5"
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-arm-qt5-debug",
+      "inherits": "example-arm-qt5",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": true
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-aarch64",
+      "inherits": "vendor-linux",
+      "cacheVariables": {
+        "DEVICE_PROFILE": "example-aarch64"
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-aarch64-debug",
+      "inherits": "example-aarch64",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": true
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-armhf",
+      "inherits": "vendor-linux",
+      "cacheVariables": {
+        "DEVICE_PROFILE": "example-armhf"
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-armhf-debug",
+      "inherits": "example-armhf",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": true
+      },
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug"
+    },
+    {
+      "name": "host-shared",
+      "configurePreset": "host-shared"
+    },
+    {
+      "name": "host-release",
+      "configurePreset": "host-release"
+    },
+    {
+      "name": "host-sanitize",
+      "configurePreset": "host-sanitize"
+    },
+    {
+      "name": "host-qt5",
+      "configurePreset": "host-qt5"
+    },
+    {
+      "name": "host-qt6",
+      "configurePreset": "host-qt6"
+    },
+    {
+      "name": "linux-aarch64",
+      "configurePreset": "linux-aarch64"
+    },
+    {
+      "name": "example-arm-qt4",
+      "configurePreset": "example-arm-qt4",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-arm-qt4-debug",
+      "configurePreset": "example-arm-qt4-debug",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-arm-qt5",
+      "configurePreset": "example-arm-qt5",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-arm-qt5-debug",
+      "configurePreset": "example-arm-qt5-debug",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-aarch64",
+      "configurePreset": "example-aarch64",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-aarch64-debug",
+      "configurePreset": "example-aarch64-debug",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-armhf",
+      "configurePreset": "example-armhf",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    },
+    {
+      "name": "example-armhf-debug",
+      "configurePreset": "example-armhf-debug",
+      "vendor": {
+        "template.local/catalog": {
+          "generated": true
+        }
+      }
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "host-shared",
+      "configurePreset": "host-shared",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "host-sanitize",
+      "configurePreset": "host-sanitize",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "host-qt5",
+      "configurePreset": "host-qt5",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "host-qt6",
+      "configurePreset": "host-qt6",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "linux-aarch64",
+      "configurePreset": "linux-aarch64",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    }
+  ]
+}
